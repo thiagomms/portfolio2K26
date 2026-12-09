@@ -29,7 +29,7 @@ const experiencias: Experiencia[] = [
     description:
       'Automações e integrações corporativas com Python, PowerShell e SQL Server, conectando o ERP TOTVS RM a sistemas internos e externos (SOAP, REST, OAuth, mTLS).',
   },
-  { title: 'Analista de Suporte & Desenvolvimento', details: 'NeuroSaber - Londrina - Remoto', dates: 'Mar de 2025 - 2026' },
+  { title: 'Analista de Suporte & Desenvolvimento', details: 'NeuroSaber - Londrina - Remoto', dates: 'Mar de 2025 - Fev de 2026' },
   { title: 'Auxiliar de TI', details: 'Aser Security - Remoto', dates: 'Mar de 2023 - Mar de 2025' },
   { title: 'Service Desk', details: 'DATAPREV - Remoto', dates: 'Jun de 2021 - Dez de 2022' },
   { title: 'Estagiário de Desenvolvimento Web', details: 'Universidade de Brasília - Remoto', dates: 'Set de 2021 - Dez de 2022' },
