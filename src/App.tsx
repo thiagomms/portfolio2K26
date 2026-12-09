@@ -1,49 +1,324 @@
 import { useState, useRef } from 'react';
-import { Monitor, Code, Database, Layers, GraduationCap, Briefcase, Star, Menu, X, Quote, Calendar, ArrowRight } from 'lucide-react';
+import {
+  Monitor, Code, Database, Layers, GraduationCap, Briefcase, Star, Menu, X, Quote, Calendar, ArrowRight,
+  Workflow, Bot, ServerCog, ShieldCheck, ScanText, Boxes, Network, FileSpreadsheet, MessageSquare, QrCode, Landmark, Clock,
+  type LucideIcon,
+} from 'lucide-react';
 
-// GIFs: eager para ter URLs no mount; uso de loading="lazy" nas <img> evita download até perto do viewport
-const gifModules = import.meta.glob<{ default: string }>('../gif/*.gif', { eager: true });
-const gifs: Record<string, string> = Object.fromEntries(
-  Object.entries(gifModules).map(([path, mod]) => {
-    const filename = path.replace(/^.*\/(.+)\.gif$/, '$1');
-    return [filename, mod.default];
-  })
+// Imagens dos projetos: GIFs antigos em gif/ e prints novos em prints/ (png, jpg, webp ou gif).
+// O nome do arquivo (sem extensão) é a chave usada em `image` de cada projeto.
+const imageModules = import.meta.glob<{ default: string }>(
+  ['../gif/*.gif', '../prints/*.{png,jpg,jpeg,webp,gif}'],
+  { eager: true }
+);
+const images: Record<string, string> = Object.fromEntries(
+  Object.entries(imageModules).map(([path, mod]) => [path.replace(/^.*\/(.+)\.\w+$/, '$1'), mod.default])
 );
 
-const formacaoAcademica = [  
-  { title: 'Sistemas de Informação', details: 'FACNET Anhanguera - Graduação', dates: '2019 - 2022' },  
+const formacaoAcademica = [
+  { title: 'Sistemas de Informação', details: 'FACNET Anhanguera - Graduação', dates: '2019 - 2022' },
 ];
 
-const experiencias = [  
-  { title: 'Analista de Suporte & Desenvolvimento - Remoto', details: 'NeuroSaber - Londrina - Remoto', dates: 'Mar de 2025 - atualmente' },
-  { title: 'Auxiliar de TI', details: 'Aser Security - Remoto', dates: 'Mar de 2023 - Mar de 2025' },  
+type Experiencia = { title: string; details: string; dates: string; description?: string };
+
+const experiencias: Experiencia[] = [
+  {
+    title: 'Analista de RPA Júnior',
+    details: 'Brasília Segurança S/A - Brasília - Presencial',
+    dates: 'Jun de 2026 - atualmente',
+    description:
+      'Automações e integrações corporativas com Python, PowerShell e SQL Server, conectando o ERP TOTVS RM a sistemas internos e externos (SOAP, REST, OAuth, mTLS).',
+  },
+  { title: 'Analista de Suporte & Desenvolvimento', details: 'NeuroSaber - Londrina - Remoto', dates: 'Mar de 2025 - 2026' },
+  { title: 'Auxiliar de TI', details: 'Aser Security - Remoto', dates: 'Mar de 2023 - Mar de 2025' },
   { title: 'Service Desk', details: 'DATAPREV - Remoto', dates: 'Jun de 2021 - Dez de 2022' },
-  { title: 'Estagiário de Desenvolvimento Web', details: 'Universidade de Brasília - Remoto', dates: 'Set de 2021 - Dez de 2022' }, 
-  { title: 'Estagiário de Desenvolvimento Front-End', details: 'Banco do Brasil - Brasília', dates: 'Nov de 2019 - Mar de 2020' }, 
-  { title: 'Estagiário de T.I', details: 'Clínica OrthoLife - Brasília', dates: 'Set de 2019 - Nov de 2019' }
+  { title: 'Estagiário de Desenvolvimento Web', details: 'Universidade de Brasília - Remoto', dates: 'Set de 2021 - Dez de 2022' },
+  { title: 'Estagiário de Desenvolvimento Front-End', details: 'Banco do Brasil - Brasília', dates: 'Nov de 2019 - Mar de 2020' },
+  { title: 'Estagiário de T.I', details: 'Clínica OrthoLife - Brasília', dates: 'Set de 2019 - Nov de 2019' },
 ];
 
-function App() {
-  const [activeTab, setActiveTab] = useState('all');
-  const [activeSection, setActiveSection] = useState('inicio');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [timelineTab, setTimelineTab] = useState<'formacao' | 'experiencias'>('experiencias');
-  const [hoveredProjectIndex, setHoveredProjectIndex] = useState<number | null>(null);
-  const [previewReady, setPreviewReady] = useState<Record<number, boolean>>({});
-  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
-  const loaderImgRefs = useRef<(HTMLImageElement | null)[]>([]);
+type Categoria = 'integracao' | 'ia' | 'web';
 
-  const drawFirstFrame = (index: number) => {
-    const img = loaderImgRefs.current[index];
-    const canvas = canvasRefs.current[index];
-    if (!img || !canvas || !img.complete) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+type Projeto = {
+  title: string;
+  category: Categoria;
+  /** chave do arquivo em gif/ ou prints/ (sem extensão) */
+  image?: string;
+  /** ícone usado na capa enquanto não houver print */
+  icon: LucideIcon;
+  stack: string[];
+  description: string;
+  github?: string;
+  demo?: string;
+  destaque?: boolean;
+};
+
+const categorias: { id: 'all' | Categoria; label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'integracao', label: 'Integrações & RPA' },
+  { id: 'ia', label: 'IA & Dados' },
+  { id: 'web', label: 'Aplicações web' },
+];
+
+const projects: Projeto[] = [
+  {
+    title: 'SoftExpert × TOTVS RM',
+    category: 'integracao',
+    image: 'softexpert-rm',
+    icon: Workflow,
+    stack: ['Python', 'SOAP/WSDL', 'REST', 'SQL Server'],
+    description:
+      'Automação de compras: cria fornecedores e Ordens de Compra no RM a partir de aprovações na SoftExpert, via WebServices oficiais (wsDataServer/wsProcess). Controle de duplicidade, baixa e cancelamento de títulos a pagar.',
+    github: 'https://github.com/thiagomms/integracao-soft-rm',
+    destaque: true,
+  },
+  {
+    title: 'Almoxarifado de Uniformes',
+    category: 'web',
+    image: 'almoxarifado',
+    icon: Boxes,
+    stack: ['FastAPI', 'SQL Server', 'TOTVS RM', 'PDF'],
+    description:
+      'Sistema web que substituiu controles em papel: solicitações, aprovação conforme saldo do RM em tempo real, assinatura pelo celular e recibo PDF (NR-06) por e-mail. Em produção, com auditoria e acesso por alçada.',
+    destaque: true,
+  },
+  {
+    title: 'DocAI – OCR e Visão Computacional',
+    category: 'ia',
+    image: 'docai',
+    icon: ScanText,
+    stack: ['Python', 'OpenCV', 'Tesseract', 'API'],
+    description:
+      'Serviço local que corrige imagens, classifica 23 tipos de documentos e extrai os dados. Integrado ao Portal Uniformes, com API por chave e HTTPS, mantendo o CPF no ambiente local (LGPD).',
+    github: 'https://github.com/thiagomms/organizador-termos-ocr',
+    destaque: true,
+  },
+  {
+    title: 'Gestão de Acessos (AD)',
+    category: 'integracao',
+    image: 'gestao-acessos-ad',
+    icon: ShieldCheck,
+    stack: ['PowerShell', 'Windows Forms', 'Active Directory'],
+    description:
+      'Portal para criação de usuários, reset de senhas e permissões, com fila de solicitações, auditoria e delegação segura, sem precisar de Domain Admin.',
+    github: 'https://github.com/thiagomms/RPA-Active-Directory',
+    destaque: true,
+  },
+  {
+    title: 'TOTVS RM × Ahgora PontoWeb',
+    category: 'integracao',
+    image: 'rm-ahgora',
+    icon: Clock,
+    stack: ['Python', 'TOTVS RM', 'REST'],
+    description: 'Integração via API para cadastro de colaboradores, troca de localização e abonos de troca de plantão.',
+    github: 'https://github.com/thiagomms/api-totvs-rm',
+  },
+  {
+    title: 'Assistente RH (RAG)',
+    category: 'ia',
+    image: 'assistente-rh',
+    icon: Bot,
+    stack: ['Python', 'LLM', 'RAG'],
+    description:
+      'Chatbot que analisa currículos com IA: o RH pergunta "quem tem mais experiência em logística?" e recebe a resposta sem ler cada PDF.',
+    github: 'https://github.com/thiagomms/Assistente-RH',
+  },
+  {
+    title: 'LLM Fatura',
+    category: 'ia',
+    image: 'llm-fatura',
+    icon: FileSpreadsheet,
+    stack: ['NestJS', 'LLM', 'PostgreSQL'],
+    description: 'API REST que lê faturas de energia em PDF com LLM, grava em PostgreSQL e expõe consultas e dashboard.',
+    github: 'https://github.com/thiagomms/LLM-TEST-FATURA',
+  },
+  {
+    title: 'Integração Santander (Sandbox)',
+    category: 'integracao',
+    image: 'santander',
+    icon: Landmark,
+    stack: ['JavaScript', 'OAuth', 'mTLS'],
+    description: 'Painel de extratos bancários consumindo a API Santander em ambiente sandbox.',
+    github: 'https://github.com/thiagomms/integracao-sandbox-santander',
+  },
+  {
+    title: 'Bot n8n Facebook',
+    category: 'ia',
+    image: 'bot-n8n',
+    icon: MessageSquare,
+    stack: ['n8n', 'IA', 'Webhooks'],
+    description: 'Fluxo n8n que responde comentários do Facebook com IA, com a lógica do fluxo documentada.',
+    github: 'https://github.com/thiagomms/BOT-N8N-Facebook',
+  },
+  {
+    title: 'QR Code Obra',
+    category: 'web',
+    image: 'qrcode-obra',
+    icon: QrCode,
+    stack: ['Python', 'Flask'],
+    description: 'Consulta de dados de colaboradores pelo QR Code fixado no capacete. Brasília Segurança & Artec Construtora.',
+    github: 'https://github.com/thiagomms/QRcode-obra',
+  },
+  {
+    title: 'E-Commerce React',
+    category: 'web',
+    image: 'ecomerce-gif',
+    icon: Layers,
+    stack: ['React', 'Fake Store API'],
+    description: 'Projeto de e-commerce com React.js e API Fake Store.',
+    github: 'https://github.com/thiagomms/ecommerce-react',
+    demo: 'https://ecommerce-thiagomms-demo.netlify.app/',
+  },
+  {
+    title: 'FullStack CRUD',
+    category: 'web',
+    image: 'fullstack-crud-gif2',
+    icon: Database,
+    stack: ['Node.js', 'React', 'MySQL'],
+    description: 'CRUD full stack com Node, React.js e MySQL.',
+    github: 'https://github.com/thiagomms/crud-FullStack-react',
+  },
+  {
+    title: 'Controle Financeiro',
+    category: 'web',
+    image: 'controle-financeiro-gif3',
+    icon: Layers,
+    stack: ['React'],
+    description: 'Controle financeiro com totais e módulos de inclusão, exclusão e leitura.',
+    github: 'https://github.com/thiagomms/controle-financeiro',
+  },
+  {
+    title: 'Vue Burger',
+    category: 'web',
+    image: 'vue-burguer',
+    icon: Layers,
+    stack: ['Vue.js', 'Node.js'],
+    description: 'Montagem de pedidos de hambúrguer com Vue.js e Node.js.',
+    github: 'https://github.com/thiagomms/projeto-burger',
+  },
+];
+
+const skillGroups: { title: string; icon: LucideIcon; color: string; items: string[] }[] = [
+  { title: 'Linguagens & Back-end', icon: Code, color: 'text-cyan-400', items: ['Python', 'FastAPI', 'PowerShell', 'T-SQL', 'Node.js', 'TypeScript', 'React'] },
+  { title: 'Integrações', icon: Network, color: 'text-sky-400', items: ['TOTVS RM', 'SOAP / XML / WSDL', 'REST', 'OAuth', 'mTLS', 'Webhooks', 'Postman'] },
+  { title: 'Automação & IA', icon: Bot, color: 'text-emerald-400', items: ['RPA', 'n8n', 'RAG', 'LLM', 'OpenCV', 'Tesseract OCR'] },
+  { title: 'Dados', icon: Database, color: 'text-pink-400', items: ['SQL Server', 'MySQL', 'PostgreSQL', 'Supabase', 'Power BI'] },
+  { title: 'Infraestrutura', icon: ServerCog, color: 'text-amber-400', items: ['Active Directory', 'Windows Server', 'Linux', 'VM / RDP', 'Git'] },
+];
+
+function ProjectCard({ project }: { project: Projeto }) {
+  const src = project.image ? images[project.image] : undefined;
+  const isGif = !!src && /\.gif(\?|$)/i.test(src);
+  const [hovered, setHovered] = useState(false);
+  const [previewReady, setPreviewReady] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const Icon = project.icon;
+
+  // GIF: mostra o primeiro frame parado e só anima no hover
+  const drawFirstFrame = (img: HTMLImageElement) => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
     canvas.width = img.naturalWidth;
     canvas.height = img.naturalHeight;
     ctx.drawImage(img, 0, 0);
-    setPreviewReady((prev) => ({ ...prev, [index]: true }));
+    setPreviewReady(true);
   };
+
+  return (
+    <div
+      className="group relative flex flex-col rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-800 border border-gray-700 hover:border-gray-600 transition-all duration-300"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <div className="aspect-[4/3] overflow-hidden relative bg-gray-700/80">
+        {src && isGif && (
+          <>
+            <img src={src} alt="" className="hidden" onLoad={(e) => drawFirstFrame(e.currentTarget)} />
+            <canvas
+              ref={canvasRef}
+              className={`absolute inset-0 w-full h-full object-cover ${previewReady && !hovered ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+            />
+            {!previewReady && !hovered && (
+              <div className="absolute inset-0 flex items-center justify-center text-gray-500 text-sm">Carregando preview…</div>
+            )}
+            {hovered && (
+              <img
+                src={src}
+                alt={project.title}
+                className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                decoding="async"
+              />
+            )}
+          </>
+        )}
+        {src && !isGif && (
+          <img
+            src={src}
+            alt={project.title}
+            className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+        {!src && (
+          // Capa provisória até o print ser adicionado em prints/
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-gray-800 via-gray-900 to-sky-950 p-6 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-sky-400/10 border border-sky-400/30 flex items-center justify-center">
+              <Icon className="w-8 h-8 text-sky-400" />
+            </div>
+            <span className="text-gray-300 text-sm font-medium">{project.stack.join(' · ')}</span>
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+        {project.destaque && (
+          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-sky-500/90 text-white text-xs font-semibold">Projeto corporativo</span>
+        )}
+      </div>
+      <div className="p-4 sm:p-5 flex flex-col flex-grow">
+        <h3 className="text-white font-bold text-base sm:text-lg mb-1">{project.title}</h3>
+        <p className="text-gray-400 text-sm mb-3 line-clamp-3">{project.description}</p>
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          {project.stack.map((s) => (
+            <span key={s} className="px-2 py-0.5 rounded bg-gray-700/70 text-gray-300 text-xs">{s}</span>
+          ))}
+        </div>
+        {(project.github || project.demo) && (
+          <div className="flex flex-wrap gap-2 mt-auto">
+            {project.github && (
+              <a
+                href={project.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 text-sm font-medium transition-colors"
+              >
+                GitHub
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            )}
+            {project.demo && (
+              <a
+                href={project.demo}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 text-sm font-medium transition-colors"
+              >
+                Demo
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [activeTab, setActiveTab] = useState<'all' | Categoria>('all');
+  const [activeSection, setActiveSection] = useState('inicio');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [timelineTab, setTimelineTab] = useState<'formacao' | 'experiencias'>('experiencias');
 
   const scrollToSection = (sectionId: string) => {
     setActiveSection(sectionId);
@@ -54,106 +329,28 @@ function App() {
 
   const services = [
     {
-      icon: Monitor,
-      title: 'Velocidade e Otimização',
-      description: 'Melhorando a velocidade de carregamento, SEO e experiência do usuário através de otimização de código e ativos.',
-      color: 'from-yellow-400 to-orange-400'
+      icon: Network,
+      title: 'Integração de Sistemas',
+      description: 'Conecto o ERP TOTVS RM a outras plataformas pelos WebServices oficiais (SOAP e REST), com OAuth, mTLS e controle de duplicidade, sem gravar direto no banco.',
+      color: 'from-cyan-400 to-blue-400'
     },
     {
-      icon: Code,
-      title: 'Soluções Full-Stack',
-      description: 'Desenvolvimento end-to-end do frontend UI ao backend e deployment.',
+      icon: Workflow,
+      title: 'Automação & RPA',
+      description: 'Transformo processos manuais em fluxos automatizados e rastreáveis com Python, PowerShell e n8n.',
       color: 'from-green-400 to-emerald-400'
     },
     {
-      icon: Database,
-      title: 'Desenvolvimento Backend',
-      description: 'Desenvolvendo lógica segura e escalável do lado do servidor, APIs e integração de banco de dados.',
+      icon: Monitor,
+      title: 'Aplicações Internas',
+      description: 'Sistemas web com FastAPI e SQL Server que tiram processos do papel: aprovação por alçada, assinatura digital, auditoria e PDFs automáticos.',
+      color: 'from-yellow-400 to-orange-400'
+    },
+    {
+      icon: Bot,
+      title: 'IA Aplicada',
+      description: 'RAG para consultas à base de conhecimento, OCR e visão computacional para classificar documentos e extrair dados, respeitando a LGPD.',
       color: 'from-pink-400 to-rose-400'
-    },
-    {
-      icon: Layers,
-      title: 'Desenvolvimento Frontend',
-      description: 'Criando interfaces web responsivas e amigáveis usando frameworks modernos como React ou Vue.',
-      color: 'from-cyan-400 to-blue-400'
-    }
-  ];
-
-  const frontendSkills = [
-    { name: 'React', level: 75 },
-    { name: 'JavaScript', level: 50 },
-    { name: 'TypeScript', level: 65 },
-    { name: 'HTML / CSS', level: 92 },
-    { name: 'Git', level: 60 },
-    { name: 'Postman', level: 70 },
-    { name: 'Webhooks', level: 80 },
-    { name: 'GitBook', level: 89 },
-    { name: 'Bolt.new', level: 99 }
-  ];
-
-  const backendSkills = [
-    { name: 'Node.js', level: 66 },
-    { name: 'PostgreSQL', level: 52 },
-    { name: 'REST APIs', level: 55 },
-    { name: 'Supabase', level: 85 },
-    { name: 'Python', level: 68 },
-    { name: 'N8N', level: 60 },
-    { name: 'Streamlit', level: 69 },    
-    { name: 'Cursor AI', level: 99 },
-    { name: 'Dribbble', level: 99 }
-  ];
-
-
-  const projects = [
-    {
-      title: 'E-Commerce-React',
-      category: 'website',
-      image: gifs['ecomerce-gif'] ?? '',
-      description: 'Projeto de e-commerce com React.js e API Fake Store.',
-      github: 'https://github.com/thiagomms/ecommerce-react',
-      demo: 'https://ecommerce-thiagomms-demo.netlify.app/'
-    },
-    {
-      title: 'FullStack CRUD',
-      category: 'website',
-      image: gifs['fullstack-crud-gif2'] ?? '',
-      description: 'Esse é um projeto FullStack CRUD que fiz usando Node, React.js e MySQL.',
-      github: 'https://github.com/thiagomms/crud-FullStack-react'      
-    },
-    {
-      title: 'Controle Financeiro',
-      category: 'website',
-      image: gifs['controle-financeiro-gif3'] ?? '',
-      description: 'Esse é um projeto que fiz usando ReactJS.',
-      github: 'https://github.com/thiagomms/controle-financeiro'
-    },
-    {
-      title: 'Vue - burguer',
-      category: 'website',
-      image: gifs['vue-burguer'],
-      description: 'Esse é um projeto que fiz usando VueJS.',
-      github: 'https://github.com/thiagomms/projeto-burguer'
-    },
-    {
-      title: 'React Styled Components',
-      category: 'website',
-      image: gifs['gif5'],
-      description: 'Esse é um projeto que fiz usando ReactJS e Styled Components.',
-      github: 'https://github.com/thiagomms/app-bank-react'
-    },
-    {
-      title: 'CRUD React',
-      category: 'website',
-      image: gifs['gif6'],
-      description: 'Esse é um projeto que fiz usando React. JSON Server | Node.js | NPM.',
-      github: 'https://github.com/thiagomms/CRUD-React'
-    },    
-    {
-      title: 'App Mobile',
-      category: 'app',
-      image: gifs['gif7'],
-      description: 'Esse é um projeto que fiz usando Android Studio | Java.',
-      github: 'https://github.com/thiagomms/auladevmobile'
     }
   ];
 
@@ -259,11 +456,14 @@ function App() {
           <div className="space-y-6 sm:space-y-8 order-2 md:order-1">
             <div>
               <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4 leading-tight">
-                Thiago Mateus | <span className="block sm:inline">Dev Full Stack</span>
+                Thiago Mateus | <span className="block sm:inline">Automação & IA</span>
               </h2>
-              <div className="space-y-2 text-sm sm:text-base text-gray-300">                               
-                <p><span className="text-gray-500">●</span> <span className="font-medium">Cidade:</span> Brasília, Brasil</p>
-                <p><span className="text-gray-500">●</span> <span className="font-medium">Freelancer:</span> Disponivel </p>
+              <p className="text-gray-300 text-base sm:text-lg mb-4">
+                Analista de TI e desenvolvedor. Integro sistemas corporativos, automatizo processos e construo aplicações internas com Python, SQL Server e IA.
+              </p>
+              <div className="space-y-2 text-sm sm:text-base text-gray-300">
+                <p><span className="text-gray-500">●</span> <span className="font-medium">Cidade:</span> Brasília, DF</p>
+                <p><span className="text-gray-500">●</span> <span className="font-medium">Foco:</span> Integrações TOTVS RM, RPA, RAG e visão computacional</p>
               </div>
             </div>
 
@@ -314,7 +514,7 @@ function App() {
               <p className="text-gray-400 text-sm sm:text-base mb-6">Minha Carreira</p>
               <div className="mb-6 rounded-xl overflow-hidden bg-gray-900/80 border border-gray-700/50 aspect-video min-h-[180px]">
                 <img
-                  src={gifs['about'] ?? ''}
+                  src={images['about'] ?? ''}
                   alt="Sobre mim - código e visualização 3D"
                   className="w-full h-full object-cover"
                   loading="lazy"
@@ -328,14 +528,17 @@ function App() {
               <h2 className="text-2xl sm:text-3xl font-bold text-white">Sobre mim</h2>
               <div className="space-y-4 text-gray-300 text-sm sm:text-base leading-relaxed">
                 <p>
-                  Formado em <strong className="text-white">Sistemas de Informação</strong>, tenho experiência prática com desenvolvimento Front-End, suporte técnico, automações e integração de APIs. Atuo em sistemas em <strong className="text-white">React + Supabase</strong>, automações com <strong className="text-white">Python</strong> (pandas, Streamlit) e N8N, além da criação de dashboards e documentações técnicas via GitBook.
+                  Formado em <strong className="text-white">Sistemas de Informação</strong>, atuo como <strong className="text-white">Analista de RPA</strong> desenvolvendo automações, integrações entre sistemas e aplicações internas para o ambiente corporativo, com <strong className="text-white">Python</strong>, <strong className="text-white">PowerShell</strong>, <strong className="text-white">SQL Server</strong>, APIs REST e SOAP (XML/WSDL), <strong className="text-white">ERP TOTVS RM</strong> e soluções com IA, como RAG e visão computacional.
                 </p>
                 <p>
-                  Domínio em Git, Postman, Webhooks, bancos de dados (MySQL, Firebase, Supabase) e depuração de código em Node.js, React e TypeScript. Trabalho bem em equipe, aplicando metodologias ágeis e buscando melhoria contínua.
+                  Hoje meu foco é integrar sistemas corporativos com segurança. Conecto o TOTVS RM a outras plataformas pelos WebServices oficiais, sem gravar direto no banco, e construo aplicações que tiram processos do papel, como um almoxarifado com aprovação, assinatura digital e recibo automático.
+                </p>
+                <p>
+                  Também desenvolvi aplicações web com React, Node.js e Supabase, dashboards em Power BI e automações com n8n. Gosto de transformar processos manuais em soluções automatizadas e rastreáveis, que gerem eficiência e valor para o negócio.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                {['React.js', 'TypeScript', 'Node.js', 'PostgreSQL', 'Python', 'N8N', 'Streamlit', 'GitBook'].map((skill) => (
+                {['Python', 'SQL Server', 'TOTVS RM', 'Integração de sistemas', 'RPA', 'n8n', 'React'].map((skill) => (
                   <span
                     key={skill}
                     className="px-4 py-2 rounded-full border border-gray-600 bg-gray-800/80 text-white text-sm font-medium"
@@ -351,54 +554,26 @@ function App() {
 
       <section id="skills" className="flex items-center justify-center px-4 sm:px-6 py-10 sm:py-14">
         <div className="max-w-6xl w-full">
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-6 sm:mb-8 text-center">Skills Developer</h2>
-          <div className="bg-gray-800/50 backdrop-blur-sm border border-gray-700/50 p-6 sm:p-8 rounded-2xl sm:rounded-3xl">
-            <div className="grid md:grid-cols-2 gap-8 sm:gap-12">
-              <div>
-                <div className="flex items-center gap-3 mb-6">
-                  <Monitor className="w-5 h-5 sm:w-6 sm:h-6 text-red-400" />
-                  <h3 className="text-lg sm:text-xl font-bold text-white">Skill Dev1</h3>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-6 sm:mb-8 text-center">Skills</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {skillGroups.map((group) => {
+              const Icon = group.icon;
+              return (
+                <div key={group.title} className="bg-gray-800/50 backdrop-blur-sm border border-gray-700/50 p-5 sm:p-6 rounded-2xl sm:rounded-3xl">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Icon className={`w-5 h-5 sm:w-6 sm:h-6 ${group.color}`} />
+                    <h3 className="text-lg sm:text-xl font-bold text-white">{group.title}</h3>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {group.items.map((item) => (
+                      <span key={item} className="px-3 py-1.5 rounded-lg bg-gray-700/60 border border-gray-600/50 text-gray-200 text-sm">
+                        {item}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div className="space-y-5 sm:space-y-6">
-                  {backendSkills.map((skill, index) => (
-                    <div key={index}>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm sm:text-base text-gray-300">{skill.name}</span>
-                        <span className="text-sm sm:text-base text-white font-bold">{skill.level}%</span>
-                      </div>
-                      <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-gray-500 to-gray-400 transition-all duration-1000"
-                          style={{ width: `${skill.level}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <div className="flex items-center gap-3 mb-6">
-                  <Code className="w-5 h-5 sm:w-6 sm:h-6 text-cyan-400" />
-                  <h3 className="text-lg sm:text-xl font-bold text-white">Skill Dev2</h3>
-                </div>
-                <div className="space-y-5 sm:space-y-6">
-                  {frontendSkills.map((skill, index) => (
-                    <div key={index}>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm sm:text-base text-gray-300">{skill.name}</span>
-                        <span className="text-sm sm:text-base text-white font-bold">{skill.level}%</span>
-                      </div>
-                      <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-gray-500 to-gray-400 transition-all duration-1000"
-                          style={{ width: `${skill.level}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -466,6 +641,9 @@ function App() {
                         <Calendar className="w-4 h-4 text-sky-400 flex-shrink-0" />
                         {experiencias[i].dates}
                       </div>
+                      {experiencias[i].description && (
+                        <p className="text-gray-300 text-xs sm:text-sm mt-3 leading-relaxed">{experiencias[i].description}</p>
+                      )}
                     </div>
                   ) : null}
                 </div>
@@ -477,98 +655,30 @@ function App() {
 
       <section id="portfolio" className="flex items-center justify-center px-4 sm:px-6 py-10 sm:py-14">
         <div className="max-w-6xl w-full">
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-6 sm:mb-8 text-center">My portfolio</h2>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3 text-center">Portfólio</h2>
+          <p className="text-gray-400 text-sm sm:text-base mb-6 sm:mb-8 text-center">
+            Projetos corporativos e projetos pessoais no GitHub
+          </p>
 
-          <div className="flex items-center justify-center gap-2 sm:gap-4 lg:gap-6 mb-6 sm:mb-8 overflow-x-auto pb-2">
-            {['all', 'website', 'app', '', ''].map((tab) => (
+          <div className="flex items-center justify-start sm:justify-center gap-2 sm:gap-4 mb-6 sm:mb-8 overflow-x-auto pb-2">
+            {categorias.map((tab) => (
               <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`capitalize px-3 sm:px-6 py-2 rounded-lg transition-colors whitespace-nowrap text-sm sm:text-base ${
-                  activeTab === tab
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3 sm:px-6 py-2 rounded-lg transition-colors whitespace-nowrap text-sm sm:text-base ${
+                  activeTab === tab.id
                     ? 'text-white font-medium bg-gray-800'
                     : 'text-gray-400 hover:text-gray-300'
                 }`}
               >
-                {tab === 'all' ? 'All' : tab}
+                {tab.label}
               </button>
             ))}
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {filteredProjects.map((project, index) => (
-              <div
-                key={index}
-                className="group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-800 border border-gray-700 hover:border-gray-600 transition-all duration-300"
-                onMouseEnter={() => setHoveredProjectIndex(index)}
-                onMouseLeave={() => setHoveredProjectIndex(null)}
-              >
-                <div className="aspect-[4/3] overflow-hidden relative bg-gray-700/80">
-                  {/* Imagem oculta só para extrair o primeiro frame */}
-                  <img
-                    ref={(el) => { loaderImgRefs.current[index] = el ?? null; }}
-                    src={project.image}
-                    alt=""
-                    className="hidden"
-                    onLoad={() => drawFirstFrame(index)}
-                  />
-                  {/* Canvas sempre no DOM para o ref existir quando a img carregar; preview estático (primeiro frame) - não anima */}
-                  <canvas
-                    ref={(el) => { canvasRefs.current[index] = el ?? null; }}
-                    className={`absolute inset-0 w-full h-full object-cover ${previewReady[index] && hoveredProjectIndex !== index ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-                    style={{ objectFit: 'cover' }}
-                  />
-                  {/* Placeholder até o primeiro frame carregar */}
-                  {!previewReady[index] && hoveredProjectIndex !== index && (
-                    <div className="absolute inset-0 flex items-center justify-center text-gray-500 text-sm sm:text-base text-center px-4">
-                      Carregando preview…
-                    </div>
-                  )}
-                  {/* GIF só no hover - anima ao passar o mouse */}
-                  {hoveredProjectIndex === index && (
-                    <img
-                      src={project.image}
-                      alt={project.title}
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      decoding="async"
-                    />
-                  )}
-                  {/* Efeito degradê só na área da imagem ao passar o mouse (título fica só embaixo) */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                </div>
-                <div className="p-4 sm:p-5">
-                  <h3 className="text-white font-bold text-base sm:text-lg mb-1">{project.title}</h3>
-                  {'description' in project && project.description && (
-                    <p className="text-gray-400 text-sm mb-3 line-clamp-2">{project.description}</p>
-                  )}
-                  {('github' in project && project.github) || ('demo' in project && project.demo) ? (
-                    <div className="flex flex-wrap gap-2">
-                      {'github' in project && project.github && (
-                        <a
-                          href={project.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 text-sm font-medium transition-colors"
-                        >
-                          GitHub
-                          <ArrowRight className="w-4 h-4" />
-                        </a>
-                      )}
-                      {'demo' in project && project.demo && (
-                        <a
-                          href={project.demo}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 text-sm font-medium transition-colors"
-                        >
-                          Demo
-                          <ArrowRight className="w-4 h-4" />
-                        </a>
-                      )}
-                    </div>
-                  ) : null}
-                </div>
-              </div>
+            {filteredProjects.map((project) => (
+              <ProjectCard key={project.title} project={project} />
             ))}
           </div>
         </div>
