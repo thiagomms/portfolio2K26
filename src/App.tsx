@@ -57,7 +57,7 @@ const categorias: { id: 'all' | Categoria; label: string }[] = [
   { id: 'all', label: 'Todos' },
   { id: 'integracao', label: 'Integrações & RPA' },
   { id: 'ia', label: 'IA & Dados' },
-  { id: 'web', label: 'Aplicações web' },
+  { id: 'web', label: 'Web & Mobile' },
 ];
 
 const projects: Projeto[] = [
@@ -195,6 +195,15 @@ const projects: Projeto[] = [
     stack: ['Vue.js', 'Node.js'],
     description: 'Montagem de pedidos de hambúrguer com Vue.js e Node.js.',
     github: 'https://github.com/thiagomms/projeto-burger',
+  },
+  {
+    title: 'PagConta – Calculadora Android',
+    category: 'web',
+    image: 'gif7',
+    icon: Monitor,
+    stack: ['Android Studio', 'Java'],
+    description: 'App Android que calcula o valor da conta, o troco e a taxa de serviço. Feito em Java no Android Studio.',
+    github: 'https://github.com/thiagomms/auladevmobile',
   },
 ];
 
