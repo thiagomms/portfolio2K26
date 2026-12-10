@@ -23,7 +23,7 @@ type Experiencia = { title: string; details: string; dates: string; description?
 
 const experiencias: Experiencia[] = [
   {
-    title: 'Analista de RPA Júnior',
+    title: 'Analista de RPA',
     details: 'Brasília Segurança S/A - Brasília - Presencial',
     dates: 'Jun de 2026 - atualmente',
     description:
