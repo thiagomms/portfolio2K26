@@ -456,14 +456,13 @@ function App() {
           <div className="space-y-6 sm:space-y-8 order-2 md:order-1">
             <div>
               <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4 leading-tight">
-                Thiago Mateus | <span className="block sm:inline">Automação & IA</span>
+                Thiago Mateus | <span className="block sm:inline">Developer</span>
               </h2>
               <p className="text-gray-300 text-base sm:text-lg mb-4">
                 Analista de TI e desenvolvedor. Integro sistemas corporativos, automatizo processos e construo aplicações internas com Python, SQL Server e IA.
               </p>
               <div className="space-y-2 text-sm sm:text-base text-gray-300">
                 <p><span className="text-gray-500">●</span> <span className="font-medium">Cidade:</span> Brasília, DF</p>
-                <p><span className="text-gray-500">●</span> <span className="font-medium">Foco:</span> Integrações TOTVS RM, RPA, RAG e visão computacional</p>
               </div>
             </div>
 
